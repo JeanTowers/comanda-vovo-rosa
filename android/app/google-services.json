@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "245847457470",
+    "project_id": "cafeteria-357c5",
+    "storage_bucket": "cafeteria-357c5.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:245847457470:android:180267fb2f1800bca8a8ef",
+        "android_client_info": {
+          "package_name": "br.edu.ifmt.cafe.comanda_vovo_rosa"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCnUKIhYwat2Brjf5mA6iJOoeqsCUwWP3I"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

@@ -1,0 +1,91 @@
+rules_version = '2';
+
+// RNF001: cada operação é liberada conforme o tipo do usuário logado.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function logado() {
+      return request.auth != null;
+    }
+
+    function docUsuario() {
+      return /databases/$(database)/documents/usuarios/$(request.auth.uid);
+    }
+
+    function ativo() {
+      return logado() && exists(docUsuario()) && get(docUsuario()).data.ativo == true;
+    }
+
+    function tipo(t) {
+      return ativo() && get(docUsuario()).data.tipo == t;
+    }
+
+    function admin()   { return tipo('ADMIN'); }
+    function cozinha() { return tipo('COZINHA'); }
+    function garcom()  { return tipo('GARCOM'); }
+
+    function mudou(campos) {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(campos);
+    }
+
+    // Primeiro acesso: enquanto config/setup não existir, quem se cadastra vira o administrador.
+    match /config/setup {
+      allow read: if true;
+      allow create: if logado()
+        && !exists(/databases/$(database)/documents/config/setup)
+        && getAfter(docUsuario()).data.tipo == 'ADMIN';
+      allow update, delete: if false;
+    }
+
+    match /usuarios/{uid} {
+      allow read: if ativo() || (logado() && request.auth.uid == uid);
+      allow create: if admin()
+        || (logado() && request.auth.uid == uid
+            && !exists(/databases/$(database)/documents/config/setup)
+            && request.resource.data.tipo == 'ADMIN'
+            && request.resource.data.ativo == true);
+      allow update: if admin();
+      allow delete: if false;
+    }
+
+    match /mesas/{id} {
+      allow read: if ativo();
+      allow create, delete: if admin();
+      allow update: if admin()
+        || (garcom() && mudou(['status']) && request.resource.data.status == 'OCUPADA');
+    }
+
+    match /categorias/{id} {
+      allow read: if ativo();
+      allow write: if admin();
+    }
+
+    match /produtos/{id} {
+      allow read: if ativo();
+      allow create, delete: if admin() || cozinha();
+      // O garçom só baixa estoque ao confirmar um pedido (RN-05).
+      allow update: if admin() || cozinha()
+        || (garcom() && mudou(['qtdeEstoque', 'disponivel'])
+            && request.resource.data.qtdeEstoque < resource.data.qtdeEstoque
+            && request.resource.data.qtdeEstoque >= 0);
+    }
+
+    match /pedidos/{id} {
+      allow read: if ativo();
+      allow create: if (garcom() || admin())
+        && request.resource.data.usuarioId == request.auth.uid
+        && request.resource.data.status == 'ABERTO';
+      // RN-08: só o administrador fecha comanda.
+      allow update: if admin();
+      allow delete: if false;
+    }
+
+    match /itens/{id} {
+      allow read: if ativo();
+      allow create: if (garcom() || admin()) && request.resource.data.status == 'ABERTO';
+      allow update: if admin()
+        || (cozinha() && mudou(['status']));
+      allow delete: if admin();
+    }
+  }
+}
