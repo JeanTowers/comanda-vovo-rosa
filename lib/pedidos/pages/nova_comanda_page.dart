@@ -242,7 +242,7 @@ class _NovaComandaPageState extends State<NovaComandaPage> {
                 children: [
                   if (_qtdeNoCarrinho(p) > 0) Badge(label: Text('${_qtdeNoCarrinho(p)}'), backgroundColor: corRosa),
                   const SizedBox(width: 8),
-                  IconButton.filled(onPressed: () => _adicionar(p), icon: const Icon(Icons.add), tooltip: 'Adicionar'),
+                  IconButton.filled(onPressed: () => _adicionar(p), icon: const Icon(Icons.add, color: Colors.white), tooltip: 'Adicionar'),
                 ],
               ),
               onTap: () => _adicionar(p),
