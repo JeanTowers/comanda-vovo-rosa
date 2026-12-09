@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 
 import 'package:comanda_vovo_rosa/commons/enums.dart';
 import 'package:comanda_vovo_rosa/commons/mensagens.dart';
+import 'package:comanda_vovo_rosa/commons/streams.dart';
 import 'package:comanda_vovo_rosa/mesas/models/mesa.dart';
 import 'package:comanda_vovo_rosa/pedidos/models/pedido.dart';
 import 'package:comanda_vovo_rosa/pedidos/models/pedido_produto.dart';
@@ -202,7 +203,7 @@ class PedidoService {
 
   // UC03: comandas abertas da mesa agrupadas por cliente, com os itens de cada uma.
   Stream<List<ComandaCliente>> comandasDaMesa(String mesaId) {
-    return listarAbertos(mesaId).asyncExpand((pedidos) {
+    return listarAbertos(mesaId).switchMap((pedidos) {
       if (pedidos.isEmpty) return Stream.value(<ComandaCliente>[]);
       final ids = pedidos.map((p) => p.id!).toList();
       return _itens.where('pedidoId', whereIn: ids.take(30).toList()).snapshots().map((snap) {
